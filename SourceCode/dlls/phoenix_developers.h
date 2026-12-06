@@ -41,7 +41,8 @@ namespace Phoenix
 		"0:1:77747696", // playmann
 		"0:0:102486805", // ivan naii_
 		"0:1:175018298", // maxresdefault
-		"0:0:461917277" // Georgie L.
+		"0:0:461917277", // Georgie L.
+		"0:0:510976929" // Tortuga
 	};
 
 	inline IdentityStatus GetIdentityStatus(const char* authID)
