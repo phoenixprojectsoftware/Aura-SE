@@ -20,7 +20,7 @@
 
 */
 
-#define AURA_VERSION "3.4"
+#define AURA_VERSION "3.5"
 
 #include "extdll.h"
 #include "util.h"
