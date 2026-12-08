@@ -135,7 +135,7 @@ void CSnowman::Precache(void)
 
 int CSnowman::Classify(void)
 {
-    return CLASS_HUMAN_MILITARY;
+    return CLASS_PLAYER_ALLY;
 }
 
 //=========================================================
@@ -147,6 +147,7 @@ int CSnowman::IRelationship(CBaseEntity* pTarget)
     if (!pTarget)
         return R_NO;
 
+    // Firefight and Fiestafight behaviour.
     if ((FIREFIGHT == AgGametype() ||
         FIESTAFIGHT == AgGametype()) &&
         g_pGameRules &&
@@ -161,6 +162,10 @@ int CSnowman::IRelationship(CBaseEntity* pTarget)
 
         return R_NO;
     }
+
+    // Friendly towards players outside Firefight.
+    if (pTarget->IsPlayer())
+        return R_AL;
 
     return CSquadMonster::IRelationship(pTarget);
 }
