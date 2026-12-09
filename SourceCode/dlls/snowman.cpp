@@ -19,6 +19,8 @@
 #define SNOWMAN_ATTACK_RANGE       2048.0f
 #define SNOWMAN_MELEE_RANGE        64.0f
 
+#define SNOWMAN_PROVOKE_DAMAGE 1
+
 //=========================================================
 // Animation events
 //=========================================================
@@ -57,10 +59,14 @@ public:
     void Shoot(void);
     void Shove(void);
 
+    int TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType) override;
+
     void RespawnFirefightMonster();
 
 private:
     int m_iBrassShell;
+    float m_flPlayerDamage;
+    BOOL m_fProvoked;
 };
 
 LINK_ENTITY_TO_CLASS(monster_snowman, CSnowman);
@@ -100,6 +106,9 @@ void CSnowman::Spawn(void)
 
     m_HackedGunPos = Vector(0, 0, 55);
 
+    m_flPlayerDamage = 0.0f;
+    m_fProvoked = FALSE;
+
     MonsterInit();
 
     // The shooting sequence has no ACT_RANGE_ATTACK1
@@ -135,6 +144,9 @@ void CSnowman::Precache(void)
 
 int CSnowman::Classify(void)
 {
+    if (m_fProvoked)
+        return CLASS_HUMAN_MILITARY;
+    
     return CLASS_PLAYER_ALLY;
 }
 
@@ -145,17 +157,13 @@ int CSnowman::Classify(void)
 int CSnowman::IRelationship(CBaseEntity* pTarget)
 {
     if (!pTarget)
-        return R_NO;
-
-    // Firefight and Fiestafight behaviour.
-    if ((FIREFIGHT == AgGametype() ||
-        FIESTAFIGHT == AgGametype()) &&
-        g_pGameRules &&
-        g_pGameRules->m_Firefight.IsFirefightMonster(this))
     {
-        if (pTarget->IsPlayer() &&
-            pTarget->IsAlive() &&
-            !FBitSet(pTarget->pev->flags, FL_NOTARGET))
+        return R_NO;
+    }
+
+    if ((FIREFIGHT == AgGametype() || FIESTAFIGHT == AgGametype()) && g_pGameRules && g_pGameRules->m_Firefight.IsFirefightMonster(this))
+    {
+        if (pTarget->IsPlayer() && pTarget->IsAlive() && !FBitSet(pTarget->pev->flags, FL_NOTARGET))
         {
             return R_HT;
         }
@@ -163,11 +171,56 @@ int CSnowman::IRelationship(CBaseEntity* pTarget)
         return R_NO;
     }
 
-    // Friendly towards players outside Firefight.
     if (pTarget->IsPlayer())
+    {
+        if (FBitSet(pTarget->pev->flags, FL_NOTARGET))
+            return R_NO;
+
+        if (m_fProvoked)
+            return R_HT;
+
+        return R_AL;
+    }
+
+    if (FClassnameIs(pTarget->pev, "monster_snowman"))
         return R_AL;
 
     return CSquadMonster::IRelationship(pTarget);
+}
+
+int CSnowman::TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType)
+{
+    BOOL fFirefightMonster = (FIREFIGHT == AgGametype() || FIESTAFIGHT == AgGametype()) && g_pGameRules && g_pGameRules->m_Firefight.IsFirefightMonster(this);
+
+    if (!fFirefightMonster && !m_fProvoked && pevAttacker && IsAlive() && flDamage > 0)
+    {
+        CBaseEntity* pAttacker = CBaseEntity::Instance(pevAttacker);
+
+        if (pAttacker && pAttacker->IsPlayer() && !FBitSet(pAttacker->pev->flags, FL_NOTARGET))
+        {
+            m_flPlayerDamage = flDamage;
+
+            if (m_flPlayerDamage >= SNOWMAN_PROVOKE_DAMAGE)
+            {
+                m_fProvoked = TRUE;
+
+                m_hEnemy = pAttacker;
+                m_vecEnemyLKP = pAttacker->pev->origin;
+
+                m_IdealMonsterState = MONSTERSTATE_COMBAT;
+
+                SetConditions(bits_COND_NEW_ENEMY);
+
+                Forget(bits_MEMORY_INCOVER);
+
+                ClearSchedule();
+
+                ALERT(at_console, "Snowman provoked by %s (%.1f damage)\n", STRING(pAttacker->pev->netname), m_flPlayerDamage);
+            }
+        }
+    }
+
+    return CSquadMonster::TakeDamage(pevInflictor, pevAttacker, flDamage, bitsDamageType);
 }
 
 //=========================================================
