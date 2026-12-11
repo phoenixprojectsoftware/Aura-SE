@@ -1,3 +1,4 @@
+#ifdef XMAS
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
@@ -579,3 +580,4 @@ void CSnowman::RespawnFirefightMonster()
 
     Spawn();
 }
+#endif
