@@ -187,26 +187,6 @@ void  exec(void)
     exec_client(NULL);
 }
 
-void  agmaxtime_client(CBasePlayer* pPlayer)
-{
-    Command.MaxTime();
-}
-
-void  agmaxtime(void)
-{
-    agmaxtime_client(NULL);
-}
-
-void  agmoretime_client(CBasePlayer* pPlayer)
-{
-    Command.MoreTime();
-}
-
-void  agmoretime(void)
-{
-    agmoretime_client(NULL);
-}
-
 FILE_GLOBAL COMMANDS s_Commands[] =
 {
   "agaddadmin",addadmin,NULL,"agaddadmin <admin> <password> - Add new admin.",
@@ -226,9 +206,6 @@ FILE_GLOBAL COMMANDS s_Commands[] =
   "agpause",agpause,pause_client,"agpause - Pause server.",
   "help",help,help_client,"help - List commands.",
   "variables",variables,variables_client,"variables - Server variable list.",
-
-  "agmaxtime",agmaxtime,agmaxtime_client,"agmaxtime - Set the time limit to the max allowed by the server",
-  "agmoretime",agmoretime,agmoretime_client,"agmoretime - Extend the time limit, ignoring the max limit",
 };
 
 
