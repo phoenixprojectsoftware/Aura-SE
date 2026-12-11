@@ -127,20 +127,32 @@ bool AgVote::HandleCommand(CBasePlayer* pPlayer)
             iPlayers++;
     }
 
-    /*
-    if (IS_DEDICATED_SERVER() && 2 > iPlayers)
-      return true;
-    */
     if (m_fMaxTime || m_fNextCount)
     {
+        if (m_fMaxTime <= AgTime())
+        {
+            AgConsole("The vote has expired.", pPlayer);
+            return true;
+        }
+
         if (FStrEq("yes", CMD_ARGV(0)))
         {
-            pPlayer->m_iVote = 1;
+            if (pPlayer->m_iVote != 1)
+            {
+                pPlayer->m_iVote = 1;
+                // recount on the next server frame
+                m_fNextCount = AgTime();
+            }
             return true;
         }
         else if (FStrEq("no", CMD_ARGV(0)))
         {
-            pPlayer->m_iVote = 0;
+            if (pPlayer->m_iVote != 0)
+            {
+                pPlayer->m_iVote = 0;
+                // recount on the next server frame
+                m_fNextCount = AgTime();
+            }
             return true;
         }
         else
@@ -434,14 +446,66 @@ bool AgVote::CallVote(CBasePlayer* pPlayer)
     return false;
 }
 
+void AgVote::SendVoteUpdate(VoteStatus status, int countFor, int countAgainst, int countUndecided)
+{
+    int remainingMs = 0;
+
+    if (status == Called)
+    {
+        double remaining = m_fMaxTime - AgTime();
+
+        if (remaining < 0.0)
+            remaining = 0.0;
+        if (remaining > 30.0)
+            remaining = 30.0;
+
+        remainingMs = static_cast<int>(remaining * 1000.0);
+    }
+
+    for (int i = 1; i <= gpGlobals->maxClients; ++i)
+    {
+        CBasePlayer* player = AgPlayerByIndex(i);
+
+        if (!player)
+            continue;
+
+        int personalVote = 0;
+
+        if (!player->IsProxy())
+        {
+            if (player->m_iVote == 1)
+                personalVote = 2;
+            else if (player->m_iVote == 0)
+                personalVote = 1;
+        }
+
+        MESSAGE_BEGIN(MSG_ONE, gmsgVote, NULL, player->edict());
+        WRITE_BYTE(status);
+        WRITE_BYTE(countFor);
+        WRITE_BYTE(countAgainst);
+        WRITE_BYTE(countUndecided);
+
+        WRITE_STRING(m_sVote.c_str());
+        WRITE_STRING(m_sValue.c_str());
+        WRITE_STRING(m_sCalled.c_str());
+
+        // extended vote protocol
+        WRITE_SHORT(remainingMs);
+        WRITE_BYTE(personalVote);
+
+        MESSAGE_END();
+    }
+}
 
 void AgVote::Think()
 {
     if (!m_bRunning)
         return;
 
+    const double now = AgTime();
+
     //Count votes.
-    if (m_fNextCount != 0.0 && m_fNextCount < AgTime())
+    if (m_fNextCount != 0.0 && (m_fNextCount <= now || m_fMaxTime <= now))
     {
         int iFor, iAgainst, iUndecided, iPlayers;
         iFor = iAgainst = iUndecided = iPlayers = 0;
@@ -466,19 +530,7 @@ void AgVote::Think()
         //Check if enough.
         if (((float)iFor / (float)iPlayers > 0.5))
         {
-#ifdef AG_NO_CLIENT_DLL
-            UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Vote: %s %s\nCalled by: %s\nAccepted!", m_sVote.c_str(), m_sValue.c_str(), m_sCalled.c_str()));
-#else
-            MESSAGE_BEGIN(MSG_BROADCAST, gmsgVote, NULL);
-            WRITE_BYTE(Accepted);
-            WRITE_BYTE(iFor);
-            WRITE_BYTE(iAgainst);
-            WRITE_BYTE(iUndecided);
-            WRITE_STRING(m_sVote.c_str());
-            WRITE_STRING(m_sValue.c_str());
-            WRITE_STRING(m_sCalled.c_str());
-            MESSAGE_END();
-#endif
+            SendVoteUpdate(Accepted, iFor, iAgainst, iUndecided);
 
             //Exec vote.
             if (FStrEq(m_sVote.c_str(), "agadmin"))
@@ -546,40 +598,17 @@ void AgVote::Think()
         }
         else
         {
-            if (m_fMaxTime < AgTime())
+            if (m_fMaxTime <= now)
             {
-#ifdef AG_NO_CLIENT_DLL
-                UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Vote: %s %s\nCalled by: %s\nDenied!", m_sVote.c_str(), m_sValue.c_str(), m_sCalled.c_str()));
-#else
-                MESSAGE_BEGIN(MSG_BROADCAST, gmsgVote, NULL);
-                WRITE_BYTE(Denied);
-                WRITE_BYTE(iFor);
-                WRITE_BYTE(iAgainst);
-                WRITE_BYTE(iUndecided);
-                WRITE_STRING(m_sVote.c_str());
-                WRITE_STRING(m_sValue.c_str());
-                WRITE_STRING(m_sCalled.c_str());
-                MESSAGE_END();
-#endif
+                SendVoteUpdate(Denied, iFor, iAgainst, iUndecided);
 
                 ResetVote();
                 m_fNextVote = ag_vote_failed_time.value + AgTime();
             }
             else
             {
-#ifdef AG_NO_CLIENT_DLL
-                UTIL_ClientPrintAll(HUD_PRINTCENTER, UTIL_VarArgs("Vote: %s %s\nCalled by: %s\nFor: %d\nAgainst: %d\nUndecided: %d", m_sVote.c_str(), m_sValue.c_str(), m_sCalled.c_str(), iFor, iAgainst, iUndecided));
-#else
-                MESSAGE_BEGIN(MSG_BROADCAST, gmsgVote, NULL);
-                WRITE_BYTE(Called);
-                WRITE_BYTE(iFor);
-                WRITE_BYTE(iAgainst);
-                WRITE_BYTE(iUndecided);
-                WRITE_STRING(m_sVote.c_str());
-                WRITE_STRING(m_sValue.c_str());
-                WRITE_STRING(m_sCalled.c_str());
-                MESSAGE_END();
-#endif
+                SendVoteUpdate(Called, iFor, iAgainst, iUndecided);
+
                 m_fNextCount = AgTime() + 2.0; //Two more seconds.
             }
         }
