@@ -65,7 +65,11 @@ const char* easyMonsters[] = {
 	"monster_houndeye"
 };
 const char* hardMonsters[] = {
+#ifdef XMAS
+	"monster_snowman",
+#else
 	"monster_hgrunt",
+#endif
 	"monster_hassassin",
 	"monster_agrunt"
 };

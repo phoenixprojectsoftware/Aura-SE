@@ -476,25 +476,20 @@ void W_Precache(void)
 void M_Precache(void)
 {
 	UTIL_PrecacheOther("monster_hgrunt");
+#ifdef XMAS
+	UTIL_PrecacheOther("monster_snowman");
+	ALERT(at_console, "snowman precached");
+#endif
 	ALERT(at_console, "hgrunt precached\n");
 
 	UTIL_PrecacheOther("monster_agrunt");
 	ALERT(at_console, "agrunt precached\n");
 
-	UTIL_PrecacheOther("monster_apache");
-	ALERT(at_console, "apache precached\n");
-
 	UTIL_PrecacheOther("monster_bullsquid");
 	ALERT(at_console, "bullsquid precached\n");
 
-	UTIL_PrecacheOther("monster_bigmomma");
-	ALERT(at_console, "bigmomma precached\n");
-
 	UTIL_PrecacheOther("monster_controller");
 	ALERT(at_console, "controller precached\n");
-
-	UTIL_PrecacheOther("monster_gargantua");
-	ALERT(at_console, "gargantua precached\n");
 
 	UTIL_PrecacheOther("monster_hassassin");
 	ALERT(at_console, "assassin precached\n");
@@ -506,7 +501,6 @@ void M_Precache(void)
 	ALERT(at_console, "alien slave precached\n");
 
 	UTIL_PrecacheOther("monster_headcrab");
-	UTIL_PrecacheOther("monster_babycrab");
 	ALERT(at_console, "headcrab precached\n");
 
 	UTIL_PrecacheOther("monster_zamnhl");
@@ -514,9 +508,6 @@ void M_Precache(void)
 
 	UTIL_PrecacheOther("monster_zombie");
 	ALERT(at_console, "zombie precached\n");
-
-	UTIL_PrecacheOther("monster_cockroach");
-	ALERT(at_console, "roach precached\n");
 }
 
 

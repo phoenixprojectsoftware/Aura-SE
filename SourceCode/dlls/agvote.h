@@ -21,6 +21,8 @@ protected:
 
     enum VoteStatus { NotRunning = 0, Called = 1, Accepted = 2, Denied = 3, };
 
+    void SendVoteUpdate(VoteStatus status, int countFor, int countAgainst, int countUndecided);
+
     bool m_bRunning;
 
 public:
