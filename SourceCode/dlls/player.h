@@ -588,6 +588,8 @@ private:
 //++ BulliT
 inline void CBasePlayer::Init()
 {
+	m_bIsConnected = true;
+
 	m_bSentWallhackInfo = false;
 	m_bInSpawn = false;
 

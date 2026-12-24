@@ -127,6 +127,19 @@ GLOBALS ASSUMED SET:  g_fGameOver
 */
 void ClientDisconnect( edict_t *pEntity )
 {
+	if (!pEntity)
+		return;
+
+	CBasePlayer* pPlayer = static_cast<CBasePlayer*>(GET_PRIVATE(pEntity));
+
+	if (pPlayer)
+	{
+		pPlayer->m_bIsConnected = false;
+#ifdef _DEBUG
+		ALERT(at_console, "Client %d disconnected. Intermission: %d\n", ENTINDEX(pEntity), g_fGameOver);
+#endif
+	}
+
 	if (g_fGameOver)
 		return;
 
@@ -154,14 +167,8 @@ void ClientDisconnect( edict_t *pEntity )
 	pEntity->v.solid = SOLID_NOT;// nonsolid
 	UTIL_SetOrigin ( &pEntity->v, pEntity->v.origin );
 
-	auto pPlayer = reinterpret_cast<CBasePlayer*>(GET_PRIVATE(pEntity));
-
-	if (pPlayer)
-	{
-		pPlayer->m_bIsConnected = false;
-	}
-
-	g_pGameRules->ClientDisconnected( pEntity );
+	if (g_pGameRules)
+		g_pGameRules->ClientDisconnected(pEntity);
 }
 
 

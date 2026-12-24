@@ -246,7 +246,7 @@ void CHalfLifeMultiplay :: Think ( void )
 		for (auto i = 1; i <= gpGlobals->maxClients; i++)
 		{
 			CBasePlayer* player = AgPlayerByIndex(i);
-			if (!player)
+			if (!player || !player->m_bIsConnected)
 				continue;
 
 			if (player->pev->flags & FL_FAKECLIENT)
