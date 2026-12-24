@@ -264,7 +264,7 @@ void AgHideandseek::Remove(CBasePlayer* pPlayer)
     else if (0 != m_lstWaitList.size())
     {
         AgWaitList::iterator itrWaitlist = ALGO_H::find(m_lstWaitList.begin(), m_lstWaitList.end(), pPlayer->entindex());
-        if (itrWaitlist == m_lstWaitList.end())
+        if (itrWaitlist != m_lstWaitList.end())
             m_lstWaitList.erase(itrWaitlist);
         //m_lstWaitList.remove(pPlayer->entindex());
     }
