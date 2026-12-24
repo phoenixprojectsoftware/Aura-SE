@@ -23,6 +23,7 @@
 #include "aggamemode.h"
 
 #include "client.h"
+#include <player_name_filter.h>
 
 //-- Martin Webrant
 cvar_t	displaysoundlist = {"displaysoundlist","0"};
@@ -813,25 +814,49 @@ void GameDLLInit( void )
 			if (CMD_ARGC() != 2)
 			{
 				g_engfuncs.pfnServerPrint("Usage: sv_addbot <bot_name>\n");
+				return;
 			}
 
-			const char* name = CMD_ARGV(1);
-
-			const auto fakeClient = g_engfuncs.pfnCreateFakeClient(name);
-
-			if (!fakeClient)
-				return;
-
-			char reject[128];
-			if (0 == ClientConnect(fakeClient, STRING(fakeClient->v.netname), "127.0.0.1", reject))
+			if (!g_pGameType || g_fGameOver)
 			{
-				SERVER_COMMAND(UTIL_VarArgs("kick %s\n", STRING(fakeClient->v.netname)));
+				ALERT(at_console, "[BOTS] You cannot create a bot at this time.\n");
 				return;
 			}
 
-			ClientPutInServer(fakeClient);
+			const char* pszName = CMD_ARGV(1);
 
-			// remaining logic to come later...
+			if (NameFilter::IsBlocked(pszName))
+			{
+				ALERT(at_console, "[BOTS] Invalid bot name or name filter unavailable.\n");
+				return;
+			}
+
+			edict_t* pFakeClient = g_engfuncs.pfnCreateFakeClient(pszName);
+
+			if (!pFakeClient)
+			{
+				ALERT(at_console, "Failed to create bot '%s'\n", pszName);
+				return;
+			}
+
+			char szRejectReason[128] = {};
+
+			if (!ClientConnect(pFakeClient, STRING(pFakeClient->v.netname), "127.0.0.1", szRejectReason))
+			{
+				ALERT(at_console, "Connected for BOT rejected: %s\n", szRejectReason);
+
+				const int iUserID = GETPLAYERUSERID(pFakeClient);
+
+				if (iUserID > 0)
+					SERVER_COMMAND(UTIL_VarArgs("kick #%d\n", iUserID));
+				else
+					ALERT(at_console, "Failed to obtain reject bot's user ID\n");
+				return;
+			}
+
+			ClientPutInServer(pFakeClient);
+
+			ALERT(at_console, "[BOTS] Created FakeClient '%s' in slot #d\n", STRING(pFakeClient->v.netname), ENTINDEX(pFakeClient));
 		});
 
 	CVAR_REGISTER (&displaysoundlist);
