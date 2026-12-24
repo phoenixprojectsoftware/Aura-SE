@@ -1377,24 +1377,21 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 	
 	if ( host->v.groupinfo )
 	{
-		UTIL_SetGroupTrace( host->v.groupinfo, GROUP_OP_AND );
+		UTIL_GroupTrace groupTrace(host->v.groupinfo, GROUP_OP_AND);
 
-		// Should always be set, of course
-		if ( ent->v.groupinfo )
+		if (ent->v.groupinfo)
 		{
-			if ( g_groupop == GROUP_OP_AND )
+			if (g_groupop == GROUP_OP_AND)
 			{
-				if ( !(ent->v.groupinfo & host->v.groupinfo ) )
+				if (!(ent->v.groupinfo & host->v.groupinfo))
 					return 0;
 			}
-			else if ( g_groupop == GROUP_OP_NAND )
+			else if (g_groupop == GROUP_OP_NAND)
 			{
-				if ( ent->v.groupinfo & host->v.groupinfo )
+				if (ent->v.groupinfo & host->v.groupinfo)
 					return 0;
 			}
 		}
-
-		UTIL_UnsetGroupTrace();
 	}
 
 	memset( state, 0, sizeof( *state ) );
