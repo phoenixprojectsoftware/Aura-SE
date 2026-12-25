@@ -856,7 +856,7 @@ void GameDLLInit( void )
 
 			ClientPutInServer(pFakeClient);
 
-			ALERT(at_console, "[BOTS] Created FakeClient '%s' in slot #d\n", STRING(pFakeClient->v.netname), ENTINDEX(pFakeClient));
+			ALERT(at_console, "[BOTS] Created FakeClient '%s' in slot #%d\n", STRING(pFakeClient->v.netname), ENTINDEX(pFakeClient));
 		});
 
 	CVAR_REGISTER (&displaysoundlist);
