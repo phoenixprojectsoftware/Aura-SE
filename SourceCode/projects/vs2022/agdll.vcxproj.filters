@@ -809,9 +809,6 @@
     <ClInclude Include="..\..\dlls\singleplay_gamerules.h">
       <Filter>Header Files\dlls</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\dlls\spawnchooser.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\dlls\op4_weapons\CEagle.h">
       <Filter>Header Files\dlls\op4_weapons</Filter>
     </ClInclude>
@@ -920,13 +917,16 @@
     <ClInclude Include="..\..\dlls\agroundresult.h">
       <Filter>Header Files\dlls</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\dlls\agplayertargets.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\dlls\phoenix_developers.h">
       <Filter>Header Files\dlls</Filter>
     </ClInclude>
     <ClInclude Include="..\..\dlls\player_name_filter.h">
+      <Filter>Header Files\dlls</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\dlls\agplayertargets.h">
+      <Filter>Header Files\dlls</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\dlls\spawnchooser.h">
       <Filter>Header Files\dlls</Filter>
     </ClInclude>
   </ItemGroup>
