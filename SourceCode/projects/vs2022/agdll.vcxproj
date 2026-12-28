@@ -314,6 +314,16 @@
     <ClCompile Include="..\..\dlls\bigmomma.cpp" />
     <ClCompile Include="..\..\dlls\bloater.cpp" />
     <ClCompile Include="..\..\dlls\bmodels.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_ai.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_behaviour.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_combat.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_gametype.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_movement.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_navigation.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_perception.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_skill.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_waypoint.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_weapons.cpp" />
     <ClCompile Include="..\..\dlls\br.cpp" />
     <ClCompile Include="..\..\dlls\bullsquid.cpp" />
     <ClCompile Include="..\..\dlls\burger_bap.cpp" />
@@ -488,6 +498,9 @@
     <ClInclude Include="..\..\dlls\agswat.h" />
     <ClInclude Include="..\..\dlls\animation.h" />
     <ClInclude Include="..\..\dlls\basemonster.h" />
+    <ClInclude Include="..\..\dlls\bots\agbot_ai.h" />
+    <ClInclude Include="..\..\dlls\bots\agbot_movement.h" />
+    <ClInclude Include="..\..\dlls\bots\agbot_waypoint.h" />
     <ClInclude Include="..\..\dlls\cbase.h" />
     <ClInclude Include="..\..\dlls\cdll_dll.h" />
     <ClInclude Include="..\..\dlls\client.h" />

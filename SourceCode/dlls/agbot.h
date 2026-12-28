@@ -17,4 +17,5 @@ namespace AgBot
 	void LevelInit();
 	void LevelShutdown();
 	void Frame();
+	void OnPlayerSpawn(int index);
 }

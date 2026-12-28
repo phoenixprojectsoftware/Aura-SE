@@ -43,7 +43,7 @@
 
 #include "rope/CRope.h"
 
-// #define DUCKFIX
+#include "agbot.h"
 
 extern DLL_GLOBAL ULONG		g_ulModelIndexPlayer;
 extern DLL_GLOBAL BOOL		g_fGameOver;
@@ -3723,6 +3723,9 @@ ReturnSpot:
 
 void CBasePlayer::Spawn( void )
 {
+	if (pev->flags & FL_FAKECLIENT)
+		AgBot::OnPlayerSpawn(ENTINDEX(edict()));
+
 	m_bFiestaLock = false;
 	pev->classname		= MAKE_STRING("player");
 
@@ -3737,8 +3740,8 @@ void CBasePlayer::Spawn( void )
 	pev->movetype		= MOVETYPE_WALK;
 	pev->max_health		= pev->health;
 //++ BulliT
-  //pev->flags		   &= FL_PROXY;	// keep proxy flag sey by engine
-	pev->flags		   &= FL_PROXY | FL_FAKECLIENT;	// keep proxy flag sey by engine
+  //pev->flags		   &= FL_PROXY;	// keep proxy flag set by engine
+	pev->flags		   &= FL_PROXY | FL_FAKECLIENT;	// keep proxy flag set by engine
 //-- Martin Webrant
 	pev->flags		   |= FL_CLIENT;
 	pev->air_finished	= gpGlobals->time + 12;
@@ -4953,7 +4956,7 @@ void CBasePlayer::SendAmmoUpdate(void)
 	}
 }
 
-#define SHIELD_DEBUG 1
+// #define SHIELD_DEBUG 1
 // START OF SHIELD REGENERATION LOGIC ( BlueNightHawk : Suit Energy Regeneration )
 void CBasePlayer::StopAllShieldSounds()
 {

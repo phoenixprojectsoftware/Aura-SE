@@ -67,6 +67,12 @@
     <Filter Include="Header Files\dlls\s10_weapons">
       <UniqueIdentifier>{936b4b40-e7b5-4839-adc0-8301a3e5c509}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\dlls\bots">
+      <UniqueIdentifier>{c7a2a20e-7c6b-495e-b0b7-938ba998613d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\dlls\bots">
+      <UniqueIdentifier>{e5e137fe-1a29-4a40-8b54-90d29b070959}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\dlls\aflock.cpp">
@@ -591,6 +597,36 @@
     <ClCompile Include="..\..\dlls\agbot.cpp">
       <Filter>Source Files\dlls</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_ai.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_behaviour.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_combat.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_gametype.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_movement.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_navigation.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_perception.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_skill.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_waypoint.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_weapons.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\dlls\doors.h">
@@ -934,6 +970,15 @@
     </ClInclude>
     <ClInclude Include="..\..\dlls\agbot.h">
       <Filter>Header Files\dlls</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\dlls\bots\agbot_ai.h">
+      <Filter>Header Files\dlls\bots</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\dlls\bots\agbot_waypoint.h">
+      <Filter>Header Files\dlls\bots</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\dlls\bots\agbot_movement.h">
+      <Filter>Header Files\dlls\bots</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

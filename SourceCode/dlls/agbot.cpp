@@ -20,10 +20,18 @@
 #include "in_buttons.h"
 #include "agbot.h"
 
+#include "bots/agbot_movement.h"
+
 #include <cstdlib>
 #include <cstring>
 #include <cerrno>
 #include <climits>
+
+#ifdef _DEBUG
+bool botDbgOn = true;
+#else
+bool botDbgOn = false;
+#endif
 
 namespace AgBot
 {
@@ -32,6 +40,8 @@ namespace AgBot
 	static double g_flRemainder = 0.0;
 
 	static cvar_t sv_bot_testmove = { "sv_bot_testmove", "0" };
+	static cvar_t sv_bot_ai = { "sv_bot_ai", "1" };
+	static cvar_t sv_bot_debug = { "sv_bot_debug", botDbgOn ? "1" : "0" };
 
 	static CBasePlayer* GetBot(int index)
 	{
@@ -175,10 +185,19 @@ namespace AgBot
 		ADD_SERVER_COMMAND("sv_removebot", RemoveBotCommand);
 
 		CVAR_REGISTER(&sv_bot_testmove);
+		CVAR_REGISTER(&sv_bot_ai);
+		CVAR_REGISTER(&sv_bot_debug);
+	}
+
+	void OnPlayerSpawn(int index)
+	{
+		AgBotMovement::ResetSlot(index);
 	}
 
 	void LevelInit()
 	{
+		AgBotMovement::LevelInit(gpGlobals->maxClients);
+
 		g_bLevelActive = true;
 		g_flLastUpdate = gpGlobals->time;
 		g_flRemainder = 0.0;
@@ -186,6 +205,8 @@ namespace AgBot
 
 	void LevelShutdown()
 	{
+		AgBotMovement::LevelShutdown();
+
 		g_bLevelActive = false;
 		g_flLastUpdate = 0.0;
 		g_flRemainder = 0.0;
@@ -203,6 +224,8 @@ namespace AgBot
 
 		if (delta < 0.0)
 		{
+			AgBotMovement::LevelInit(gpGlobals->maxClients);
+
 			g_flRemainder = 0.0;
 			return;
 		}
@@ -226,23 +249,40 @@ namespace AgBot
 			CBasePlayer* pBot = GetBot(i);
 
 			if (!pBot)
+			{
+				AgBotMovement::ResetSlot(i);
 				continue;
+			}
 
 			Vector angles = pBot->pev->v_angle;
 			float forwardmove = 0.0f;
 			unsigned short buttons = 0;
 
-			if (!pBot->IsSpectator() && pBot->IsIngame())
+			if (pBot->IsSpectator() || !pBot->IsIngame())
 			{
+				AgBotMovement::ResetSlot(i);
+			}
+			else if (!pBot->IsAlive())
+			{
+				AgBotMovement::ResetSlot(i);
+
 				if (pBot->pev->deadflag == DEAD_RESPAWNABLE && g_pGameRules->FPlayerCanRespawn(pBot))
-				{
 					buttons = IN_ATTACK;
-				}
-				else if (pBot->IsAlive() && sv_bot_testmove.value > 0.0f)
-				{
-					forwardmove = 180.0f;
-					buttons = IN_FORWARD;
-				}
+			}
+			else if (sv_bot_testmove.value > 0.0f)
+			{
+				AgBotMovement::ResetSlot(i);
+
+				forwardmove = 180.0f;
+				buttons = IN_FORWARD;
+			}
+			else if (sv_bot_ai.value > 0.0f)
+			{
+				AgBotMovement::BuildCommand(pBot, milliseconds, sv_bot_debug.value > 0.0f, angles, forwardmove, buttons);
+			}
+			else
+			{
+				AgBotMovement::ResetSlot(i);
 			}
 
 			g_engfuncs.pfnRunPlayerMove(pBot->edict(), angles, forwardmove, 0.0f, 0.0f, buttons, 0, msec);
