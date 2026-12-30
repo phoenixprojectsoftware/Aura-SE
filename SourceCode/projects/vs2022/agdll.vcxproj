@@ -315,6 +315,7 @@
     <ClCompile Include="..\..\dlls\bloater.cpp" />
     <ClCompile Include="..\..\dlls\bmodels.cpp" />
     <ClCompile Include="..\..\dlls\bots\agbot_ai.cpp" />
+    <ClCompile Include="..\..\dlls\bots\agbot_autowaypoint.cpp" />
     <ClCompile Include="..\..\dlls\bots\agbot_behaviour.cpp" />
     <ClCompile Include="..\..\dlls\bots\agbot_combat.cpp" />
     <ClCompile Include="..\..\dlls\bots\agbot_gametype.cpp" />
@@ -499,6 +500,7 @@
     <ClInclude Include="..\..\dlls\animation.h" />
     <ClInclude Include="..\..\dlls\basemonster.h" />
     <ClInclude Include="..\..\dlls\bots\agbot_ai.h" />
+    <ClInclude Include="..\..\dlls\bots\agbot_autowaypoint.h" />
     <ClInclude Include="..\..\dlls\bots\agbot_movement.h" />
     <ClInclude Include="..\..\dlls\bots\agbot_waypoint.h" />
     <ClInclude Include="..\..\dlls\cbase.h" />

@@ -627,6 +627,9 @@
     <ClCompile Include="..\..\dlls\bots\agbot_weapons.cpp">
       <Filter>Source Files\dlls\bots</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\dlls\bots\agbot_autowaypoint.cpp">
+      <Filter>Source Files\dlls\bots</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\dlls\doors.h">
@@ -978,6 +981,9 @@
       <Filter>Header Files\dlls\bots</Filter>
     </ClInclude>
     <ClInclude Include="..\..\dlls\bots\agbot_movement.h">
+      <Filter>Header Files\dlls\bots</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\dlls\bots\agbot_autowaypoint.h">
       <Filter>Header Files\dlls\bots</Filter>
     </ClInclude>
   </ItemGroup>

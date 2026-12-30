@@ -28,4 +28,11 @@ namespace AgBotWaypoint
 
 	int FindRouteStart(const Vector& position);
 	int FindRandomGoal(int start);
+
+	unsigned int Revision();
+
+	bool CanReachWaypoint(const Vector& position, int index);
+	int FindOrCreate(const Vector& position, float reuseDistance, bool& created);
+	bool TryAddLink(int from, int to);
+	int ConnectNearby(int index);
 }

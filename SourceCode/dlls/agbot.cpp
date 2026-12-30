@@ -20,6 +20,7 @@
 #include "in_buttons.h"
 #include "agbot.h"
 
+#include "bots/agbot_autowaypoint.h"
 #include "bots/agbot_movement.h"
 #include "bots/agbot_waypoint.h"
 
@@ -189,6 +190,7 @@ namespace AgBot
 		CVAR_REGISTER(&sv_bot_ai);
 		CVAR_REGISTER(&sv_bot_debug);
 
+		AgBotAutoWaypoint::RegisterCommands();
 		AgBotWaypoint::RegisterCommands();
 		AgBotMovement::RegisterCommands();
 	}
@@ -200,6 +202,7 @@ namespace AgBot
 
 	void LevelInit()
 	{
+		AgBotAutoWaypoint::LevelInit();
 		AgBotMovement::LevelInit(gpGlobals->maxClients);
 		AgBotWaypoint::LevelInit();
 
@@ -210,6 +213,7 @@ namespace AgBot
 
 	void LevelShutdown()
 	{
+		AgBotAutoWaypoint::LevelShutdown();
 		AgBotMovement::LevelShutdown();
 		AgBotWaypoint::LevelShutdown();
 
@@ -222,6 +226,8 @@ namespace AgBot
 	{
 		if (!g_bLevelActive || !g_pGameRules || g_fGameOver)
 			return;
+
+		AgBotAutoWaypoint::Frame();
 
 		const double now = gpGlobals->time;
 		const double delta = now - g_flLastUpdate;

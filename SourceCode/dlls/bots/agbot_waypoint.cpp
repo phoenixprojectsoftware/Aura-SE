@@ -66,6 +66,13 @@ namespace AgBotWaypoint
 		return g_iGeneration;
 	}
 
+	static unsigned int g_iRevision = 0;
+
+	unsigned int Revision()
+	{
+		return g_iRevision;
+	}
+
 	static bool IsValid(int index)
 	{
 		return index >= 0 && index < Count();
@@ -85,6 +92,7 @@ namespace AgBotWaypoint
 	{
 		g_Waypoints.clear();
 		++g_iGeneration;
+		++g_iRevision;
 	}
 
 	void LevelInit()
@@ -163,6 +171,119 @@ namespace AgBotWaypoint
 	static bool CanLink(const Vector& from, const Vector& to)
 	{
 		return (to - from).Length() >= MIN_NODE_DISTANCE && CanReachPosition(from, to);
+	}
+
+	bool CanReachWaypoint(const Vector& position, int index)
+	{
+		return g_bLevelActive && IsValid(index) && CanReachPosition(position, g_Waypoints[index].position);
+	}
+
+	int FindOrCreate(const Vector& position, float reuseDistance, bool& created)
+	{
+		created = false;
+
+		if (!g_bLevelActive || !CanReachPosition(position, position))
+			return -1;
+
+		std::vector<std::pair<float, int>> nearby;
+		bool tooClose = false;
+
+		for (int i = 0; i < Count(); ++i)
+		{
+			const Vector delta = g_Waypoints[i].position - position;
+			const float distance = delta.Length();
+
+			if (distance < MIN_NODE_DISTANCE)
+				tooClose = true;
+
+			if (distance <= reuseDistance && std::fabs(delta.z) <= 16.0f)
+				nearby.emplace_back(distance, i);
+		}
+
+		std::sort(nearby.begin(), nearby.end());
+
+		for (int i = 0; i < static_cast<int>(nearby.size()) && i < 8; ++i)
+		{
+			const int index = nearby[i].second;
+
+			if (CanReachWaypoint(position, index))
+				return index;
+		}
+
+		if (tooClose || Count() >= MAX_WAYPOINTS)
+			return -1;
+
+		const int index = Count();
+
+		Waypoint waypoint;
+		waypoint.position = position;
+
+		g_Waypoints.push_back(waypoint);
+
+		++g_iRevision;
+
+		created = true;
+
+		return index;
+	}
+
+	bool TryAddLink(int from, int to)
+	{
+		if (!g_bLevelActive || !IsValid(from) || !IsValid(to) || from == to)
+			return false;
+
+		std::vector<int>& links = g_Waypoints[from].links;
+
+		if (static_cast<int>(links.size()) >= MAX_LINKS || std::find(links.begin(), links.end(), to) != links.end())
+			return false;
+
+		if (!CanLink(g_Waypoints[from].position, g_Waypoints[to].position))
+			return false;
+
+		links.push_back(to);
+
+		++g_iRevision;
+
+		return true;
+	}
+
+	int ConnectNearby(int index)
+	{
+		if (!g_bLevelActive || !IsValid(index))
+			return 0;
+
+		const Vector position = g_Waypoints[index].position;
+
+		std::vector<std::pair<float, int>> nearby;
+
+		for (int i = 0; i < Count(); ++i)
+		{
+			if (i == index)
+				continue;
+
+			const Vector delta = g_Waypoints[i].position - position;
+			const float distance = delta.Length();
+
+			if (distance >= MIN_NODE_DISTANCE && distance <= MAX_LINK_DISTANCE && std::fabs(delta.z) <= 16.0f)
+				nearby.emplace_back(distance, i);
+		}
+
+		std::sort(nearby.begin(), nearby.end());
+
+		int added = 0;
+
+		for (int i = 0; i < static_cast<int>(nearby.size()) && i < 6; ++i)
+		{
+			const int other = nearby[i].second;
+
+			if (TryAddLink(index, other))
+				++added;
+
+			if (TryAddLink(other, index))
+				++added;
+		}
+
+		return added;
 	}
 
 	int FindRouteStart(const Vector& position)
@@ -337,7 +458,7 @@ namespace AgBotWaypoint
 
 		g_Waypoints.push_back(waypoint);
 
-		++g_iGeneration;
+		++g_iRevision;
 
 		ALERT(at_console, "AgBotWaypoint: added %d at (%.1f %.1f %.1f)\n", index, position.x, position.y, position.z);
 	}
@@ -369,7 +490,7 @@ namespace AgBotWaypoint
 
 		links.push_back(to);
 
-		++g_iGeneration;
+		++g_iRevision;
 
 		ALERT(at_console, "AgBotWaypoint: linked %d -> %d\n", from, to);
 	}
