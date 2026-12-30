@@ -21,6 +21,7 @@
 #include "agbot.h"
 
 #include "bots/agbot_movement.h"
+#include "bots/agbot_waypoint.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -187,6 +188,8 @@ namespace AgBot
 		CVAR_REGISTER(&sv_bot_testmove);
 		CVAR_REGISTER(&sv_bot_ai);
 		CVAR_REGISTER(&sv_bot_debug);
+
+		AgBotWaypoint::RegisterCommands();
 	}
 
 	void OnPlayerSpawn(int index)
@@ -197,6 +200,7 @@ namespace AgBot
 	void LevelInit()
 	{
 		AgBotMovement::LevelInit(gpGlobals->maxClients);
+		AgBotWaypoint::LevelInit();
 
 		g_bLevelActive = true;
 		g_flLastUpdate = gpGlobals->time;
@@ -206,6 +210,7 @@ namespace AgBot
 	void LevelShutdown()
 	{
 		AgBotMovement::LevelShutdown();
+		AgBotWaypoint::LevelShutdown();
 
 		g_bLevelActive = false;
 		g_flLastUpdate = 0.0;
