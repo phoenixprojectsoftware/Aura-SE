@@ -20,4 +20,5 @@ namespace AgBotMovement
 	void LevelShutdown();
 	void ResetSlot(int index);
 	void BuildCommand(CBasePlayer* pBot, int milliseconds, bool debug, Vector& angles, float& forwardmove, unsigned short& buttons);
+	void RegisterCommands();
 }

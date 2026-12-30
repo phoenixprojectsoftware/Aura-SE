@@ -25,4 +25,7 @@ namespace AgBotWaypoint
 	unsigned int Generation();
 	bool GetPosition(int index, Vector& position);
 	bool FindRoute(int start, int goal, std::vector<int>& route);
+
+	int FindRouteStart(const Vector& position);
+	int FindRandomGoal(int start);
 }

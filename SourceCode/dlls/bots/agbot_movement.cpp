@@ -15,6 +15,7 @@
 #include "player.h"
 #include "in_buttons.h"
 #include "agbot_movement.h"
+#include "agbot_waypoint.h"
 
 #include <cmath>
 #include <vector>
@@ -41,9 +42,20 @@ namespace AgBotMovement
 		bool move = false;
 		bool jump = false;
 		bool wasMoving = false;
+
+		std::vector<int> route;
+		int routeCursor = 0;
+		unsigned int routeGeneration = 0;
+
+		float nextRoute = 0.0f;
+		float routeDeadline = 0.0f;
+		float blockedSince = -1.0f;
+		float moveSpeed = 180.0f;
 	};
 
 	static std::vector<MovementState> g_States;
+	static cvar_t sv_bot_nav = { "sv_bot_nav", "1" };
+	static float g_flNextRoutePlan = 0.0f;
 
 	void LevelInit(int maxClients)
 	{
@@ -85,7 +97,7 @@ namespace AgBotMovement
 		return !tr.fStartSolid && !tr.fAllSolid && tr.flFraction < 1.0f && tr.vecPlaneNormal.z >= 0.7f;
 	}
 
-	static bool CanTraverse(CBasePlayer* pBot, float yaw, float rise)
+	static bool CanTraverse(CBasePlayer* pBot, float yaw, float rise, float distance = 64.0f)
 	{
 		const int hull = (pBot->pev->flags & FL_DUCKING) ? head_hull : human_hull;
 
@@ -96,7 +108,6 @@ namespace AgBotMovement
 
 		TraceResult tr;
 
-		// Check overhead clearance.
 		if (rise > 1.0f)
 		{
 			UTIL_TraceHull(start, raised, dont_ignore_monsters, hull, pBot->edict(), &tr);
@@ -105,19 +116,17 @@ namespace AgBotMovement
 				return false;
 		}
 
-		// Check for obstacles ahead.
-		UTIL_TraceHull(raised, raised + direction * 64.0f, dont_ignore_monsters, hull, pBot->edict(), &tr);
+		UTIL_TraceHull(raised, raised + direction * distance, dont_ignore_monsters, hull, pBot->edict(), &tr);
 
 		if (!TraceClear(tr))
 			return false;
 
-		// Check intermediate ground and the destination.
-		return HasFloor(pBot, origin + direction * 32.0f, rise, hull) && HasFloor(pBot, origin + direction * 64.0f, rise, hull);
+		return HasFloor(pBot, origin + direction * (distance * 0.5f), rise, hull) && HasFloor(pBot, origin + direction * distance, rise, hull);
 	}
 
-	static bool CanWalk(CBasePlayer* pBot, float yaw)
+	static bool CanWalk(CBasePlayer* pBot, float yaw, float distance = 64.0f)
 	{
-		return CanTraverse(pBot, yaw, 1.0f) || CanTraverse(pBot, yaw, 19.0f);
+		return CanTraverse(pBot, yaw, 1.0f, distance) || CanTraverse(pBot, yaw, 19.0f, distance);
 	}
 
 	static void ChooseDirection(CBasePlayer* pBot, MovementState& state, float yaw, bool debug, const char* reason)
@@ -148,6 +157,139 @@ namespace AgBotMovement
 
 		if (debug)
 			ALERT(at_console, "AgBot: %s no clear route (%s)\n", pBot->GetName(), reason);
+	}
+
+	static void ClearRoute(CBasePlayer* pBot, MovementState& state, float now, bool debug, const char* reason)
+	{
+		if (!state.route.empty() && debug)
+			ALERT(at_console, "AgBotNav: %s route ended (%s)\n", pBot->GetName(), reason);
+
+		state.route.clear();
+
+		state.routeCursor = 0;
+		state.routeDeadline = 0.0f;
+		state.blockedSince = -1.0f;
+		state.nextRoute = now + RANDOM_FLOAT(0.75f, 1.5f);
+
+		state.move = false;
+		state.jump = false;
+		state.moveSpeed = 180.0f;
+	}
+
+	static bool TryStartRoute(CBasePlayer* pBot, MovementState& state, float now, bool debug)
+	{
+		if (now < state.nextRoute || now < g_flNextRoutePlan || AgBotWaypoint::Count() < 2 || (pBot->pev->flags & FL_DUCKING))
+			return false;
+
+		g_flNextRoutePlan = now + 0.05f;
+		state.nextRoute = now + RANDOM_FLOAT(1.5f, 3.0f);
+
+		const int start = AgBotWaypoint::FindRouteStart(pBot->pev->origin);
+		const int goal = AgBotWaypoint::FindRandomGoal(start);
+
+		if (start < 0 || goal < 0 || !AgBotWaypoint::FindRoute(start, goal, state.route))
+			return false;
+
+		state.routeCursor = 0;
+		state.routeGeneration = AgBotWaypoint::Generation();
+		state.routeDeadline = now + 6.0f;
+		state.blockedSince = -1.0f;
+
+		state.move = false;
+		state.jump = false;
+
+		if (debug)
+			ALERT(at_console, "AgBotNav: %s route %d -> %d (%d nodes)\n", pBot->GetName(), start, goal, static_cast<int>(state.route.size()));
+
+		return true;
+	}
+
+	static bool FollowRoute(CBasePlayer* pBot, MovementState& state, float now, bool stuck, bool debug)
+	{
+		if (state.route.empty())
+			return false;
+
+		if (stuck)
+		{
+			ClearRoute(pBot, state, now, debug, "stuck");
+			return false;
+		}
+
+		while (state.routeCursor < static_cast<int>(state.route.size()))
+		{
+			const int index = state.route[state.routeCursor];
+
+			Vector position;
+
+			if (!AgBotWaypoint::GetPosition(index, position))
+			{
+				ClearRoute(pBot, state, now, debug, "invalid waypoint");
+				return false;
+			}
+
+			const Vector delta = position - pBot->pev->origin;
+			const float distance = delta.Length2D();
+
+			if (distance <= 18.0f && std::fabs(delta.z) <= 18.0f)
+			{
+				if (debug)
+					ALERT(at_console, "AgBotNav: %s reached waypoint %d\n", pBot->GetName(), index);
+
+				++state.routeCursor;
+
+				state.routeDeadline = now + 6.0f;
+				state.blockedSince = -1.0f;
+
+				continue;
+			}
+
+			if (now >= state.routeDeadline)
+			{
+				ClearRoute(pBot, state, now, debug, "waypoint timeout");
+				return false;
+			}
+
+			state.goalYaw = UTIL_AngleMod(UTIL_VecToYaw(delta));
+
+			state.move = false;
+			state.jump = false;
+
+			if (std::fabs(UTIL_AngleDiff(state.goalYaw, state.currentYaw)) > 8.0f)
+				return true;
+
+			const float lookAhead = distance < 64.0f ? distance : 64.0f;
+
+			if (!CanWalk(pBot, state.goalYaw, lookAhead))
+			{
+				if (state.blockedSince < 0.0f)
+				{
+					state.blockedSince = now;
+				}
+				else if (now - state.blockedSince >= 1.25f)
+				{
+					ClearRoute(pBot, state, now, debug, "route blocked");
+					return false;
+				}
+
+				return true;
+			}
+
+			state.blockedSince = -1.0f;
+			state.move = true;
+
+			state.moveSpeed = distance * 3.5f;
+
+			if (state.moveSpeed > 180.0f)
+				state.moveSpeed = 180.0f;
+			else if (state.moveSpeed < 70.0f)
+				state.moveSpeed = 70.0f;
+
+			return true;
+		}
+
+		ClearRoute(pBot, state, now, debug, "destination reached");
+
+		return false;
 	}
 
 	void BuildCommand(CBasePlayer* pBot, int milliseconds, bool debug, Vector& angles, float& forwardmove, unsigned short& buttons)
@@ -184,11 +326,28 @@ namespace AgBotMovement
 			state.nextWander = now + RANDOM_FLOAT(3.0f, 7.0f);
 			state.nextStuckCheck = now + 0.5f;
 			state.lastOrigin = pBot->pev->origin;
+			state.nextRoute = now + RANDOM_FLOAT(0.1f, 0.6f);
+			state.routeGeneration = AgBotWaypoint::Generation();
 
 			if (debug)
 				ALERT(at_console, "AgBot: %s movement initialised (slot %d)\n", pBot->GetName(), index);
 		}
 
+		const bool navigation = sv_bot_nav.value > 0.0f;
+		const unsigned int generation = AgBotWaypoint::Generation();
+
+		if (generation != state.routeGeneration)
+		{
+			ClearRoute(pBot, state, now, debug, "graph changed");
+
+			state.routeGeneration = generation;
+		}
+		else if (!navigation && !state.route.empty())
+		{
+			ClearRoute(pBot, state, now, debug, "navigation disabled");
+		}
+
+		const float yaw = state.currentYaw;
 		const bool onGround = (pBot->pev->flags & FL_ONGROUND) != 0;
 
 		// do not count intentional stops or airborne movement as being stuck
@@ -198,8 +357,7 @@ namespace AgBotMovement
 			state.nextStuckCheck = now + 0.5f;
 		}
 
-		// AI decisions run at approximately 10 Hz.
-		if (onGround && now >= state.nextThink && std::fabs(UTIL_AngleDiff(state.goalYaw, state.currentYaw)) <= 8.0f)
+		if (onGround && now >= state.nextThink)
 		{
 			state.nextThink = now + 0.1f;
 			state.jump = false;
@@ -214,26 +372,38 @@ namespace AgBotMovement
 				state.nextStuckCheck = now + 0.5f;
 			}
 
-			if (stuck || now >= state.nextWander)
+			if (navigation && state.route.empty() && !stuck)
 			{
-				ChooseDirection(pBot, state, state.currentYaw, debug, stuck ? "stuck" : "wander");
+				TryStartRoute(pBot, state, now, debug);
+			}
 
-				state.nextWander = now + RANDOM_FLOAT(3.0f, 7.0f);
-			}
-			else if (CanWalk(pBot, state.currentYaw))
-			{
-				state.move = true;
-			}
-			else if (now >= state.nextJump && CanTraverse(pBot, state.currentYaw, 42.0f))
-			{
-				state.move = true;
-				state.jump = true;
-			}
-			else
-			{
-				ChooseDirection(pBot, state, state.currentYaw, debug, "obstacle or drop");
+			const bool following = FollowRoute(pBot, state, now, stuck, debug);
 
-				state.nextWander = now + RANDOM_FLOAT(3.0f, 7.0f);
+			if (!following && std::fabs(UTIL_AngleDiff(state.goalYaw, yaw)) <= 8.0f)
+			{
+				state.moveSpeed = 180.0f;
+
+				if (stuck || now >= state.nextWander)
+				{
+					ChooseDirection(pBot, state, yaw, debug, stuck ? "stuck" : "wander");
+
+					state.nextWander = now + RANDOM_FLOAT(3.0f, 7.0f);
+				}
+				else if (CanWalk(pBot, yaw))
+				{
+					state.move = true;
+				}
+				else if (now >= state.nextJump && CanTraverse(pBot, yaw, 42.0f))
+				{
+					state.move = true;
+					state.jump = true;
+				}
+				else
+				{
+					ChooseDirection(pBot, state, yaw, debug, "obstacle or drop");
+
+					state.nextWander = now + RANDOM_FLOAT(3.0f, 7.0f);
+				}
 			}
 		}
 
@@ -261,7 +431,7 @@ namespace AgBotMovement
 
 		if (state.wasMoving)
 		{
-			forwardmove = 320.0f;
+			forwardmove = state.moveSpeed;
 			buttons |= IN_FORWARD;
 
 			if (state.jump && onGround)
@@ -283,5 +453,10 @@ namespace AgBotMovement
 
 			state.nextDebug = now + 1.0f;
 		}
+	}
+
+	void RegisterCommands()
+	{
+		CVAR_REGISTER(&sv_bot_nav);
 	}
 }

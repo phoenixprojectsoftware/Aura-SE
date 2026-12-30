@@ -190,6 +190,7 @@ namespace AgBot
 		CVAR_REGISTER(&sv_bot_debug);
 
 		AgBotWaypoint::RegisterCommands();
+		AgBotMovement::RegisterCommands();
 	}
 
 	void OnPlayerSpawn(int index)
