@@ -114,6 +114,9 @@ namespace AgBot
 
 		ClientPutInServer(pEntity);
 
+		// set player model to a ROBOT !
+		g_engfuncs.pfnSetClientKeyValue(ENTINDEX(pEntity), g_engfuncs.pfnGetInfoKeyBuffer(pEntity), "model", "robo");
+
 		ALERT(at_console, "AgBot: created %s (slot %d, userid %d)\n", STRING(pEntity->v.netname), ENTINDEX(pEntity), GETPLAYERUSERID(pEntity));
 	}
 
